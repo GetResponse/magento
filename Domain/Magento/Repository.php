@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace GetResponse\GetResponseIntegration\Domain\Magento;
 
 use GetResponse\GetResponseIntegration\Helper\Config;
-use Magento\Framework\App\Cache\Manager;
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\App\Config\Storage\WriterInterface;
 use Magento\Framework\Serialize\SerializerInterface;
@@ -18,26 +17,21 @@ class Repository
     private $scopeConfig;
     /** @var WriterInterface */
     private $configWriter;
-    /** @var Manager */
-    private $cacheManager;
     /** @var SerializerInterface */
     private $serializer;
 
     /**
      * @param ScopeConfigInterface $scopeConfig
      * @param WriterInterface $configWriter
-     * @param Manager $cacheManager
      * @param SerializerInterface $serializer
      */
     public function __construct(
         ScopeConfigInterface $scopeConfig,
         WriterInterface $configWriter,
-        Manager $cacheManager,
         SerializerInterface $serializer
     ) {
         $this->scopeConfig = $scopeConfig;
         $this->configWriter = $configWriter;
-        $this->cacheManager = $cacheManager;
         $this->serializer = $serializer;
     }
 
@@ -274,7 +268,7 @@ class Repository
     }
 
     /**
-     * Save availability settings for a store.
+     * Save a store's availability settings.
      *
      * @param ProductAvailabilitySettings $settings
      * @param int $scopeId
@@ -291,7 +285,7 @@ class Repository
     }
 
     /**
-     * Handle clear configuration.
+     * Delete the integration settings for the given scope and remove the global plugin mode setting.
      *
      * @param mixed $scopeId
      */
@@ -310,9 +304,7 @@ class Repository
         foreach ($keys as $key) {
             $this->configWriter->delete($key, $this->getScope($scopeId), $this->getScopeId($scopeId));
         }
-
         $this->configWriter->delete('getresponse/plugin-mode', $this->getScope(null), $this->getScopeId(null));
-        $this->cacheManager->clean(['config']);
     }
 
     /**

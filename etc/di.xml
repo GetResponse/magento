@@ -17,6 +17,8 @@
                 type="GetResponse\GetResponseIntegration\Repository\ProductPriceRepository"/>
     <preference for="GetResponse\GetResponseIntegration\Api\ProductAvailabilityRepositoryInterface"
                 type="GetResponse\GetResponseIntegration\Repository\ProductAvailabilityRepository"/>
+    <preference for="GetResponse\GetResponseIntegration\Api\ProductAvailabilityChangesRepositoryInterface"
+                type="GetResponse\GetResponseIntegration\Repository\ProductAvailabilityChangesRepository"/>
     <preference for="GetResponse\GetResponseIntegration\Api\CatalogRuleRepositoryInterface"
                 type="GetResponse\GetResponseIntegration\Repository\CatalogRuleRepository"/>
 
@@ -35,9 +37,52 @@
         </arguments>
     </type>
 
+    <!-- Resolve SKUs against the whole catalog, including children omitted from the storefront flat index. -->
+    <virtualType name="GetResponseAvailabilityFlatState" type="Magento\Catalog\Model\Indexer\Product\Flat\State">
+        <arguments>
+            <argument name="isAvailable" xsi:type="boolean">false</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="GetResponseAvailabilityProductCollection" type="Magento\Catalog\Model\ResourceModel\Product\Collection">
+        <arguments>
+            <argument name="catalogProductFlatState" xsi:type="object">GetResponseAvailabilityFlatState</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="GetResponseAvailabilityProductCollectionFactory" type="Magento\Catalog\Model\ResourceModel\Product\CollectionFactory">
+        <arguments>
+            <argument name="instanceName" xsi:type="string">GetResponseAvailabilityProductCollection</argument>
+        </arguments>
+    </virtualType>
+    <type name="GetResponse\GetResponseIntegration\Model\ProductAvailability\AvailabilityChangeTracker">
+        <arguments>
+            <argument name="productCollectionFactory" xsi:type="object">GetResponseAvailabilityProductCollectionFactory</argument>
+        </arguments>
+    </type>
+
     <type name="GetResponse\GetResponseIntegration\Logger\Logger">
         <arguments>
             <argument name="name" xsi:type="string">GetResponseIntegration</argument>
         </arguments>
+    </type>
+    <type name="Magento\CatalogInventory\Model\Indexer\Stock">
+        <plugin name="getresponse_product_availability" type="GetResponse\GetResponseIntegration\Plugin\ProductAvailability\StockIndexerPlugin"/>
+    </type>
+    <type name="Magento\InventoryIndexer\Model\Queue\UpdateIndexSalabilityStatus">
+        <plugin name="getresponse_product_availability" type="GetResponse\GetResponseIntegration\Plugin\ProductAvailability\ReservationSalabilityPlugin"/>
+    </type>
+    <type name="Magento\InventoryIndexer\Indexer\SourceItem\Strategy\Sync">
+        <plugin name="getresponse_product_availability" type="GetResponse\GetResponseIntegration\Plugin\ProductAvailability\SourceItemIndexerPlugin"/>
+    </type>
+    <type name="Magento\Catalog\Model\Product\Action">
+        <plugin name="getresponse_product_availability" type="GetResponse\GetResponseIntegration\Plugin\ProductAvailability\ProductActionPlugin"/>
+    </type>
+    <type name="Magento\ConfigurableProduct\Model\ResourceModel\Product\Type\Configurable">
+        <plugin name="getresponse_product_availability" type="GetResponse\GetResponseIntegration\Plugin\ProductAvailability\ConfigurableChildrenPlugin"/>
+    </type>
+    <type name="Magento\InventoryIndexer\Indexer\Stock\Strategy\Sync">
+        <plugin name="getresponse_product_availability" type="GetResponse\GetResponseIntegration\Plugin\ProductAvailability\StockReindexPlugin"/>
+    </type>
+    <type name="Magento\InventoryApi\Api\SourceItemsDeleteInterface">
+        <plugin name="getresponse_product_availability" type="GetResponse\GetResponseIntegration\Plugin\ProductAvailability\SourceItemsDeletePlugin"/>
     </type>
 </config>

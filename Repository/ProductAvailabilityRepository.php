@@ -7,9 +7,9 @@ namespace GetResponse\GetResponseIntegration\Repository;
 use GetResponse\GetResponseIntegration\Api\ProductAvailability;
 use GetResponse\GetResponseIntegration\Api\ProductAvailabilityEntry;
 use GetResponse\GetResponseIntegration\Api\ProductAvailabilityRepositoryInterface;
+use GetResponse\GetResponseIntegration\Model\ProductAvailability\ProductRelations;
 use Magento\Catalog\Model\Product\Attribute\Source\Status as ProductStatus;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory as ProductCollectionFactory;
-use Magento\Catalog\Model\ResourceModel\Product\Relation as ProductRelation;
 use Magento\CatalogInventory\Api\Data\StockStatusInterface;
 use Magento\CatalogInventory\Api\StockRegistryInterface;
 use Magento\Framework\Exception\InputException;
@@ -30,25 +30,25 @@ class ProductAvailabilityRepository implements ProductAvailabilityRepositoryInte
     private $storeManager;
     /** @var StockRegistryInterface */
     private $stockRegistry;
-    /** @var ProductRelation */
-    private $productRelation;
+    /** @var ProductRelations */
+    private $productRelations;
 
     /**
      * @param ProductCollectionFactory $productCollectionFactory
      * @param StoreManagerInterface $storeManager
      * @param StockRegistryInterface $stockRegistry
-     * @param ProductRelation $productRelation
+     * @param ProductRelations $productRelations
      */
     public function __construct(
         ProductCollectionFactory $productCollectionFactory,
         StoreManagerInterface $storeManager,
         StockRegistryInterface $stockRegistry,
-        ProductRelation $productRelation
+        ProductRelations $productRelations
     ) {
         $this->productCollectionFactory = $productCollectionFactory;
         $this->storeManager = $storeManager;
         $this->stockRegistry = $stockRegistry;
-        $this->productRelation = $productRelation;
+        $this->productRelations = $productRelations;
     }
 
     /**
@@ -136,16 +136,12 @@ class ProductAvailabilityRepository implements ProductAvailabilityRepositoryInte
      */
     private function findParentIdsForProducts(array $products): array
     {
-        if (empty($products)) {
-            return [];
-        }
-
         $productIds = [];
         foreach ($products as $product) {
             $productIds[] = (int)$product->getId();
         }
 
-        return $this->productRelation->getRelationsByChildren($productIds);
+        return $this->productRelations->getParentIdsByChildId($productIds);
     }
 
     /**

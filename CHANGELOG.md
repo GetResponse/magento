@@ -1,5 +1,9 @@
 # Changelog
 
+## [21.7.0]
+### Feat
+- Added product availability change tracking and the `updatedSince` parameter to the product availability endpoint
+
 ## [21.6.0]
 ### Feat
 - Added store-scoped product availability settings (disabled by default)

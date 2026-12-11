@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace GetResponse\GetResponseIntegration\Api\Controller;
 
 use GetResponse\GetResponseIntegration\Api\PlatformVersionProvider;
+use GetResponse\GetResponseIntegration\Application\Magento\Configuration\ConfigurationService;
 use GetResponse\GetResponseIntegration\Controller\Api\ConfigurationControllerInterface;
 use GetResponse\GetResponseIntegration\Domain\Magento\FacebookAdsPixel;
 use GetResponse\GetResponseIntegration\Domain\Magento\FacebookBusinessExtension;
@@ -20,7 +21,6 @@ use GetResponse\GetResponseIntegration\Helper\MagentoStore;
 use GetResponse\GetResponseIntegration\Presenter\Api\ConfigurationPresenter;
 use GetResponse\GetResponseIntegration\Presenter\Api\Section\General;
 use GetResponse\GetResponseIntegration\Presenter\Api\Section\Store;
-use Magento\Framework\App\Cache\Manager;
 use Magento\Framework\Phrase;
 use Magento\Framework\Webapi\Exception as WebapiException;
 use Magento\Framework\Webapi\Rest\Request;
@@ -31,30 +31,30 @@ class ConfigurationController extends ApiController implements ConfigurationCont
     protected $repository;
     /** @var Request */
     private $request;
-    /** @var Manager */
-    private $cacheManager;
     /** @var PlatformVersionProvider */
     private $platformVersionProvider;
+    /** @var ConfigurationService */
+    private $configurationService;
 
     /**
      * @param Repository $repository
      * @param MagentoStore $magentoStore
      * @param Request $request
-     * @param Manager $cacheManager
      * @param PlatformVersionProvider $platformVersionProvider
+     * @param ConfigurationService $configurationService
      */
     public function __construct(
         Repository $repository,
         MagentoStore $magentoStore,
         Request $request,
-        Manager $cacheManager,
-        PlatformVersionProvider $platformVersionProvider
+        PlatformVersionProvider $platformVersionProvider,
+        ConfigurationService $configurationService
     ) {
         parent::__construct($magentoStore);
         $this->repository = $repository;
         $this->request = $request;
-        $this->cacheManager = $cacheManager;
         $this->platformVersionProvider = $platformVersionProvider;
+        $this->configurationService = $configurationService;
     }
 
     /**
@@ -88,11 +88,8 @@ class ConfigurationController extends ApiController implements ConfigurationCont
      */
     public function delete(): void
     {
-        foreach ($this->magentoStore->getMagentoStores() as $storeId => $storeName) {
-            $this->repository->clearConfiguration($storeId);
-        }
-
-        $this->clearCache();
+        $storeIds = array_map('intval', array_keys($this->magentoStore->getMagentoStores()));
+        $this->configurationService->clearConfiguration($storeIds);
     }
 
     /**
@@ -108,25 +105,7 @@ class ConfigurationController extends ApiController implements ConfigurationCont
             $scope = (int) $scope;
             $this->verifyScope($scope);
 
-            $requestBody = $this->request->getBodyParams();
-
-            $facebookPixel = FacebookPixel::createFromRequest($requestBody);
-            $facebookAdsPixel = FacebookAdsPixel::createFromRequest($requestBody);
-            $facebookBusinessExtension = FacebookBusinessExtension::createFromRequest($requestBody);
-            $webForm = WebForm::createFromRequest($requestBody);
-            $webEventTracking = WebEventTracking::createFromRequest($requestBody);
-            $liveSynchronization = LiveSynchronization::createFromRequest($requestBody);
-            $productAvailability = ProductAvailabilitySettings::createFromRequest($requestBody);
-
-            $this->repository->saveFacebookPixelSnippet($facebookPixel, $scope);
-            $this->repository->saveFacebookAdsPixelSnippet($facebookAdsPixel, $scope);
-            $this->repository->saveFacebookBusinessExtensionSnippet($facebookBusinessExtension, $scope);
-            $this->repository->saveWebformSettings($webForm, $scope);
-            $this->repository->saveWebEventTracking($webEventTracking, $scope);
-            $this->repository->saveLiveSynchronization($liveSynchronization, $scope);
-            $this->repository->saveProductAvailability($productAvailability, $scope);
-
-            $this->clearCache();
+            $this->configurationService->saveFullConfiguration($this->request->getBodyParams(), $scope);
         } catch (RequestValidationException $e) {
             throw new WebapiException(new Phrase($e->getMessage()));
         }
@@ -145,9 +124,7 @@ class ConfigurationController extends ApiController implements ConfigurationCont
 
         try {
             $settings = ProductAvailabilitySettings::createFromRequest($this->request->getBodyParams());
-            $this->repository->saveProductAvailability($settings, $scope);
-
-            $this->cacheManager->clean(['config']);
+            $this->configurationService->saveProductAvailability($settings, $scope);
         } catch (RequestValidationException $e) {
             throw new WebapiException(new Phrase($e->getMessage()));
         }
@@ -182,13 +159,5 @@ class ConfigurationController extends ApiController implements ConfigurationCont
             ),
             $this->repository->getProductAvailability($scope->getScopeId())
         );
-    }
-
-    /**
-     * Handle clear cache.
-     */
-    private function clearCache(): void
-    {
-        $this->cacheManager->clean(['full_page', 'config']);
     }
 }

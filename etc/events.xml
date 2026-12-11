@@ -9,4 +9,25 @@
     <event name="newsletter_subscriber_save_commit_after">
         <observer name="newsletter_subscriber_save_commit_after_getresponse" instance="GetResponse\GetResponseIntegration\Observer\NewsletterSubscriberSaveCommitAfterObject" />
     </event>
+    <event name="catalog_product_save_commit_after">
+        <observer name="getresponse_product_availability" instance="GetResponse\GetResponseIntegration\Observer\ProductAvailabilityObserver"/>
+    </event>
+    <event name="catalog_product_delete_commit_after">
+        <observer name="getresponse_product_availability" instance="GetResponse\GetResponseIntegration\Observer\ProductAvailabilityObserver"/>
+    </event>
+    <event name="catalog_product_import_bunch_save_after">
+        <observer name="getresponse_product_availability" instance="GetResponse\GetResponseIntegration\Observer\ProductAvailabilityObserver"/>
+    </event>
+    <event name="catalog_product_import_bunch_delete_commit_before">
+        <observer name="getresponse_product_availability" instance="GetResponse\GetResponseIntegration\Observer\ProductAvailabilityObserver"/>
+    </event>
+    <event name="catalog_product_to_website_change">
+        <observer name="getresponse_product_availability" instance="GetResponse\GetResponseIntegration\Observer\ProductAvailabilityObserver"/>
+    </event>
+    <event name="admin_system_config_changed_section_cataloginventory">
+        <observer name="getresponse_product_availability" instance="GetResponse\GetResponseIntegration\Observer\ProductAvailabilityObserver"/>
+    </event>
+    <event name="inventory_stock_save_commit_after">
+        <observer name="getresponse_product_availability" instance="GetResponse\GetResponseIntegration\Observer\ProductAvailabilityObserver"/>
+    </event>
 </config>

@@ -1,0 +1,38 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="getresponse_product_availability_queue" resource="default" engine="innodb"
+           comment="GetResponse products queue for an availability check">
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store Id"/>
+        <column xsi:type="int" name="product_id" unsigned="true" nullable="false"
+                comment="Changed product - entity_id"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="store_id"/>
+            <column name="product_id"/>
+        </constraint>
+    </table>
+    <table name="getresponse_product_availability_changes" resource="default" engine="innodb"
+           comment="GetResponse product salability changes">
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store Id"/>
+        <column xsi:type="int" name="product_id" unsigned="true" nullable="false" comment="Product ID (entity_id)"/>
+        <column xsi:type="int" name="via_product_id" unsigned="true" nullable="false"
+                comment="Product through which it is bought: product_id itself or its configurable parent"/>
+        <column xsi:type="smallint" name="is_salable" unsigned="true" nullable="false"
+                comment="1 if it can be bought through via_product_id; 0 also after this variant left the catalog"/>
+        <column xsi:type="int" name="updated_at" unsigned="true" nullable="false"
+                comment="Last change, Unix time"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="store_id"/>
+            <column name="product_id"/>
+            <column name="via_product_id"/>
+        </constraint>
+        <index referenceId="GETRESPONSE_PRODUCT_AVAILABILITY_CHANGES_STORE_ID_UPDATED_AT" indexType="btree">
+            <column name="store_id"/>
+            <column name="updated_at"/>
+        </index>
+        <index referenceId="GETRESPONSE_PRODUCT_AVAILABILITY_CHANGES_STORE_ID_VIA_PRODUCT_ID" indexType="btree">
+            <column name="store_id"/>
+            <column name="via_product_id"/>
+        </index>
+    </table>
+</schema>

@@ -1,0 +1,27 @@
+{
+    "getresponse_product_availability_queue": {
+        "column": {
+            "store_id": true,
+            "product_id": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "getresponse_product_availability_changes": {
+        "column": {
+            "store_id": true,
+            "product_id": true,
+            "via_product_id": true,
+            "is_salable": true,
+            "updated_at": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        },
+        "index": {
+            "GETRESPONSE_PRODUCT_AVAILABILITY_CHANGES_STORE_ID_UPDATED_AT": true,
+            "GETRESPONSE_PRODUCT_AVAILABILITY_CHANGES_STORE_ID_VIA_PRODUCT_ID": true
+        }
+    }
+}
