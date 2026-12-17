@@ -26,6 +26,8 @@ class ProductFactory
     private $categoryRepository;
     /** @var ProductReadModel */
     private $productReadModel;
+    /** @var ProductPriceRepositoryInterface */
+    private $productPriceRepository;
     /** @var ProductType */
     protected $productType;
     /** @var CatalogRuleResource */
@@ -40,6 +42,7 @@ class ProductFactory
     /**
      * @param CategoryRepository $categoryRepository
      * @param ProductReadModel $productReadModel
+     * @param ProductPriceRepositoryInterface $productPriceRepository
      * @param ProductType $productType
      * @param CatalogRuleResource $catalogRuleResource
      * @param StoreManagerInterface $storeManager
@@ -49,6 +52,7 @@ class ProductFactory
     public function __construct(
         CategoryRepository $categoryRepository,
         ProductReadModel $productReadModel,
+        ProductPriceRepositoryInterface $productPriceRepository,
         ProductType $productType,
         CatalogRuleResource $catalogRuleResource,
         StoreManagerInterface $storeManager,
@@ -57,6 +61,7 @@ class ProductFactory
     ) {
         $this->categoryRepository = $categoryRepository;
         $this->productReadModel = $productReadModel;
+        $this->productPriceRepository = $productPriceRepository;
         $this->productType = $productType;
         $this->catalogRuleResource = $catalogRuleResource;
         $this->storeManager = $storeManager;
@@ -111,9 +116,11 @@ class ProductFactory
     protected function createFromMagentoProduct(MagentoProduct $product, Scope $scope): Product
     {
         $variants = [];
+        $isConfigurable = $this->productType->isProductConfigurable($product->getTypeId());
+        $usedProducts = $isConfigurable ? $product->getTypeInstance()->getUsedProducts($product) : [$product];
+        $pricesByProductId = $this->getProductsPrices($usedProducts, $scope);
 
-        if ($this->productType->isProductConfigurable($product->getTypeId())) {
-            $usedProducts = $product->getTypeInstance()->getUsedProducts($product);
+        if ($isConfigurable) {
             /** @var MagentoProduct $childProduct */
             foreach ($usedProducts as $childProduct) {
                 $images = $this->getImages($childProduct);
@@ -121,13 +128,17 @@ class ProductFactory
                     $images = $this->getImages($product);
                 }
 
+                $price = $pricesByProductId[(int)$childProduct->getId()] ?? null;
+                $finalPrice = $price ? $price->getFinalPrice() : (float)$childProduct->getPrice();
+                $previousPrice = $price && $finalPrice < $price->getRegularPrice() ? $price->getRegularPrice() : null;
+
                 $variants[] = new Variant(
                     (int)$childProduct->getId(),
                     $childProduct->getName(),
                     $childProduct->getSku(),
+                    $finalPrice,
                     (float)$childProduct->getPrice(),
-                    (float)$childProduct->getPrice(),
-                    null,
+                    $previousPrice,
                     null,
                     $this->getProductQuantity((int)$childProduct->getId()),
                     $this->getProductConfigurableUrl($product, $childProduct, (int)$scope->getScopeId()),
@@ -148,14 +159,19 @@ class ProductFactory
             }
         } else {
             $images = $this->getImages($product);
+            $price = $pricesByProductId[(int)$product->getId()] ?? null;
+            $finalPrice = $price ? $price->getFinalPrice() : (float)$product->getPrice();
+            $previousPrice = $price && $finalPrice < $price->getRegularPrice()
+                ? $price->getRegularPrice()
+                : null;
 
             $variants[] = new Variant(
                 (int)$product->getId(),
                 $product->getName(),
                 $product->getSku(),
+                $finalPrice,
                 (float)$product->getPrice(),
-                (float)$product->getPrice(),
-                null,
+                $previousPrice,
                 null,
                 $this->getProductQuantity((int)$product->getId()),
                 $product->setStoreId($scope->getScopeId())->getUrlModel()->getUrlInStore($product),
@@ -456,5 +472,31 @@ class ProductFactory
         }
 
         return mb_substr($cleanDescription, 0, $maxLength - 3) . '...';
+    }
+
+    /**
+     * Get product prices indexed by product ID.
+     *
+     * @param MagentoProduct[] $usedProducts
+     * @param Scope $scope
+     * @return ProductPrice[]
+     */
+    public function getProductsPrices(array $usedProducts, Scope $scope): array
+    {
+        $pricesByProductId = [];
+        $productIds = array_map(
+            static function (MagentoProduct $variantProduct): int {
+                return (int)$variantProduct->getId();
+            },
+            $usedProducts
+        );
+
+        $prices = $this->productPriceRepository->getByProductIds($scope->getScopeId(), $productIds);
+
+        foreach ($prices as $price) {
+            $pricesByProductId[$price->getProductId()] = $price;
+        }
+
+        return $pricesByProductId;
     }
 }

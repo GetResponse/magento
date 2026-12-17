@@ -6,6 +6,7 @@ namespace GetResponse\GetResponseIntegration\Repository;
 
 use GetResponse\GetResponseIntegration\Api\ProductPrice;
 use GetResponse\GetResponseIntegration\Api\ProductPriceRepositoryInterface;
+use Magento\Catalog\Model\ResourceModel\Product\Collection;
 use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory as ProductCollectionFactory;
 use Magento\Customer\Model\Group as CustomerGroup;
 use Magento\Framework\Api\SearchCriteriaInterface;
@@ -78,12 +79,7 @@ class ProductPriceRepository implements ProductPriceRepositoryInterface
         $pageSize = ($pageSize > 0) ? $pageSize : 20;
         $currentPage = ($currentPage > 0) ? $currentPage : 1;
 
-        $collection = $this->productCollectionFactory->create();
-        $collection->setStoreId($storeId);
-        $collection->addStoreFilter($storeId);
-
-        $collection->addPriceData(CustomerGroup::NOT_LOGGED_IN_ID, $websiteId);
-        $collection->addAttributeToSelect('entity_id');
+        $collection = $this->createPriceCollection($storeId, $websiteId);
 
         if (!empty($productIds)) {
             $collection->addFieldToFilter('entity_id', ['in' => $productIds]);
@@ -92,6 +88,59 @@ class ProductPriceRepository implements ProductPriceRepositoryInterface
         $collection->setCurPage($currentPage);
         $collection->setPageSize($pageSize);
 
+        return $this->createPriceList($collection);
+    }
+
+    /**
+     * Get prices for product IDs in a store.
+     *
+     * @param int $storeId
+     * @param int[] $productIds
+     * @return ProductPrice[]
+     */
+    public function getByProductIds(int $storeId, array $productIds): array
+    {
+        if (empty($productIds)) {
+            return [];
+        }
+
+        try {
+            $websiteId = (int)$this->storeManager->getStore($storeId)->getWebsiteId();
+        } catch (NoSuchEntityException $e) {
+            throw new InputException(__('The store with the specified ID %1 does not exist.', $storeId));
+        }
+
+        $collection = $this->createPriceCollection($storeId, $websiteId);
+        $collection->addFieldToFilter('entity_id', ['in' => $productIds]);
+
+        return $this->createPriceList($collection);
+    }
+
+    /**
+     * Create a collection with price data for a store and website.
+     *
+     * @param int $storeId
+     * @param int $websiteId
+     */
+    private function createPriceCollection(int $storeId, int $websiteId): Collection
+    {
+        $collection = $this->productCollectionFactory->create();
+        $collection->setStoreId($storeId);
+        $collection->addStoreFilter($storeId);
+        $collection->addPriceData(CustomerGroup::NOT_LOGGED_IN_ID, $websiteId);
+        $collection->addAttributeToSelect('entity_id');
+
+        return $collection;
+    }
+
+    /**
+     * Create a list of product prices from a collection.
+     *
+     * @param iterable $collection
+     * @return ProductPrice[]
+     */
+    private function createPriceList(iterable $collection): array
+    {
         $items = [];
         foreach ($collection as $product) {
             $productId = (int)$product->getId();

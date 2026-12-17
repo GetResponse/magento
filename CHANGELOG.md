@@ -1,5 +1,11 @@
 # Changelog
 
+## [21.8.0]
+### Feat
+- Improved validation of configuration updates
+### Fix
+- Use the storefront final price and regular previous price in product payloads
+
 ## [21.7.0]
 ### Feat
 - Added product availability change tracking and the `updatedSince` parameter to the product availability endpoint

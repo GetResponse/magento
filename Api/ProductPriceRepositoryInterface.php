@@ -15,4 +15,13 @@ interface ProductPriceRepositoryInterface
      * @return \GetResponse\GetResponseIntegration\Api\ProductPrice[]
      */
     public function getList(SearchCriteriaInterface $searchCriteria): array;
+
+    /**
+     * Get prices for product IDs in a store.
+     *
+     * @param int $storeId
+     * @param int[] $productIds
+     * @return \GetResponse\GetResponseIntegration\Api\ProductPrice[]
+     */
+    public function getByProductIds(int $storeId, array $productIds): array;
 }

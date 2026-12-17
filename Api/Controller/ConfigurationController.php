@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace GetResponse\GetResponseIntegration\Api\Controller;
 
+use GetResponse\GetResponseIntegration\Api\ConfigurationSignatureVerifier;
 use GetResponse\GetResponseIntegration\Api\PlatformVersionProvider;
 use GetResponse\GetResponseIntegration\Application\Magento\Configuration\ConfigurationService;
 use GetResponse\GetResponseIntegration\Controller\Api\ConfigurationControllerInterface;
@@ -35,6 +36,8 @@ class ConfigurationController extends ApiController implements ConfigurationCont
     private $platformVersionProvider;
     /** @var ConfigurationService */
     private $configurationService;
+    /** @var ConfigurationSignatureVerifier */
+    private $signatureVerifier;
 
     /**
      * @param Repository $repository
@@ -42,19 +45,22 @@ class ConfigurationController extends ApiController implements ConfigurationCont
      * @param Request $request
      * @param PlatformVersionProvider $platformVersionProvider
      * @param ConfigurationService $configurationService
+     * @param ConfigurationSignatureVerifier $signatureVerifier
      */
     public function __construct(
         Repository $repository,
         MagentoStore $magentoStore,
         Request $request,
         PlatformVersionProvider $platformVersionProvider,
-        ConfigurationService $configurationService
+        ConfigurationService $configurationService,
+        ConfigurationSignatureVerifier $signatureVerifier
     ) {
         parent::__construct($magentoStore);
         $this->repository = $repository;
         $this->request = $request;
         $this->platformVersionProvider = $platformVersionProvider;
         $this->configurationService = $configurationService;
+        $this->signatureVerifier = $signatureVerifier;
     }
 
     /**
@@ -104,6 +110,10 @@ class ConfigurationController extends ApiController implements ConfigurationCont
         try {
             $scope = (int) $scope;
             $this->verifyScope($scope);
+            $this->signatureVerifier->verify(
+                (string) $this->request->getContent(),
+                (string) $this->request->getHeader(ConfigurationSignatureVerifier::SIGNATURE_HEADER)
+            );
 
             $this->configurationService->saveFullConfiguration($this->request->getBodyParams(), $scope);
         } catch (RequestValidationException $e) {
