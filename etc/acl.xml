@@ -4,7 +4,7 @@
     <acl>
         <resources>
             <resource id="Magento_Backend::admin">
-                <resource id="GetResponse_GetResponseIntegration::catalog_rules" title="GetResponse Catalog Rules" sortOrder="120"/>
+                <resource id="GetResponse_GetResponseIntegration::api" title="GetResponse Integration API" sortOrder="120"/>
             </resource>
         </resources>
     </acl>

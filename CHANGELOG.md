@@ -1,5 +1,12 @@
 # Changelog
 
+## [22.0.0]
+### Feat
+- Separated API permissions: all GetResponse API endpoints now require the `GetResponse Integration API` permission
+
+**Important:** if your GetResponse integration uses Resource Access `Custom`
+(System > Extensions > Integrations > API), select `GetResponse Integration API` after the upgrade.
+
 ## [21.8.0]
 ### Feat
 - Improved validation of configuration updates
